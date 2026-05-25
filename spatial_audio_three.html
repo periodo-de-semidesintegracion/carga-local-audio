@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SPATIAL.AUDIO.3D // banco de pruebas</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Major+Mono+Display&display=swap');
+  :root{
+    --bg:#0a0e0a; --panel:#0f140f; --grid:#16241a;
+    --phos:#5dff8f; --phos-dim:#2a6b42; --amber:#ffb24d; --red:#ff5c5c;
+    --ink:#8fb89a; --ink-dim:#4a6650;
+    --mono:'DM Mono',monospace; --display:'Major Mono Display',monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg);color:var(--ink);font-family:var(--mono);font-size:14px;line-height:1.5;overflow:hidden;height:100%}
+  body{
+    background-image:
+      linear-gradient(rgba(93,255,143,.02) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(93,255,143,.02) 1px,transparent 1px);
+    background-size:22px 22px;-webkit-font-smoothing:antialiased;
+  }
+  #app{display:grid;grid-template-columns:1fr;height:100vh}
+  @media(min-width:780px){#app{grid-template-columns:320px 1fr}}
+
+  #side{padding:16px;overflow-y:auto;border-right:1px solid var(--grid);background:var(--bg);z-index:5}
+  header{border:1px solid var(--phos-dim);padding:12px 14px;margin-bottom:14px;background:linear-gradient(180deg,rgba(93,255,143,.04),transparent)}
+  header h1{font-family:var(--display);font-size:18px;color:var(--phos);letter-spacing:1px;text-shadow:0 0 14px rgba(93,255,143,.4)}
+  header .sub{font-size:10.5px;color:var(--ink-dim);margin-top:4px}
+  .blink{animation:blink 1.2s steps(2) infinite}
+  @keyframes blink{0%,50%{opacity:1}50.1%,100%{opacity:0}}
+
+  .panel{border:1px solid var(--grid);background:var(--panel);padding:13px;margin-bottom:14px}
+  .panel h2{font-size:10.5px;letter-spacing:1.5px;color:var(--phos);text-transform:uppercase;margin-bottom:11px;border-bottom:1px dashed var(--phos-dim);padding-bottom:6px}
+  .panel h2::before{content:"\25AE  ";color:var(--phos-dim)}
+
+  .drop{border:1.5px dashed var(--phos-dim);padding:16px 10px;text-align:center;cursor:pointer;transition:.15s;color:var(--ink-dim);font-size:12px}
+  .drop:hover{border-color:var(--phos);color:var(--phos);background:rgba(93,255,143,.03)}
+  .drop b{color:var(--phos);display:block;margin-bottom:4px;font-size:13px}
+  input[type=file]{display:none}
+  .counter{font-size:11px;color:var(--ink-dim);margin-top:10px;display:flex;justify-content:space-between}
+  .counter .n{color:var(--amber)}
+
+  .nodelist{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+  .nrow{display:flex;align-items:center;gap:8px;font-size:11px;border:1px solid var(--grid);padding:6px 8px;background:#0c110c}
+  .nrow .dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto;box-shadow:0 0 6px currentColor}
+  .nrow .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+  .nrow button{background:none;border:1px solid var(--phos-dim);color:var(--phos);font-family:var(--mono);font-size:10px;padding:2px 6px;cursor:pointer}
+  .nrow button:hover{background:var(--phos);color:#000}
+  .nrow.muted{opacity:.45}
+
+  .alert{border:1px solid var(--red);background:rgba(255,92,92,.08);color:var(--red);padding:10px 12px;font-size:11px;margin-top:12px;display:none;animation:flash .4s steps(2) 3}
+  .alert.show{display:block}
+  .alert b{display:block;letter-spacing:1px;margin-bottom:3px}
+  @keyframes flash{0%,100%{background:rgba(255,92,92,.08)}50%{background:rgba(255,92,92,.22)}}
+
+  .controls{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{flex:1;min-width:110px;background:none;border:1px solid var(--phos-dim);color:var(--phos);font-family:var(--mono);font-size:12px;padding:9px;cursor:pointer;letter-spacing:.5px;transition:.15s}
+  .btn:hover{background:var(--phos);color:#000}
+  .btn.danger{border-color:var(--red);color:var(--red)}
+  .btn.danger:hover{background:var(--red);color:#000}
+
+  .note{font-size:10px;color:var(--ink-dim);line-height:1.55;margin-top:12px;border-left:2px solid var(--amber);padding:7px 0 7px 11px;background:rgba(255,178,77,.03)}
+  .note b{color:var(--amber)}
+  code{color:var(--phos);font-size:10px}
+
+  .log{margin-top:12px;border:1px solid var(--grid);background:#070a07;padding:9px;height:100px;overflow-y:auto;font-size:10px;color:var(--ink-dim)}
+  .log .ln{margin-bottom:2px;white-space:pre-wrap;word-break:break-word}
+  .log .ok{color:var(--phos-dim)}.log .warn{color:var(--amber)}.log .err{color:var(--red)}
+
+  #stage{position:relative;background:#070a07}
+  #stage canvas{display:block;width:100%;height:100%;touch-action:none}
+  #hud{position:absolute;top:12px;left:12px;font-size:11px;color:var(--ink-dim);pointer-events:none;background:rgba(7,10,7,.7);border:1px solid var(--grid);padding:8px 10px}
+  #hud b{color:var(--phos)}
+  #hud .row{display:flex;justify-content:space-between;gap:18px;margin-bottom:2px}
+  #keys{position:absolute;top:12px;right:12px;display:grid;grid-template-columns:repeat(3,30px);grid-template-rows:repeat(2,30px);gap:4px}
+  #keys .k{border:1px solid var(--grid);background:rgba(7,10,7,.7);color:var(--ink-dim);display:flex;align-items:center;justify-content:center;font-size:12px;transition:.1s}
+  #keys .k.on{border-color:var(--phos);color:var(--phos);background:rgba(93,255,143,.15)}
+  #keys .w{grid-column:2;grid-row:1}#keys .a{grid-column:1;grid-row:2}#keys .s{grid-column:2;grid-row:2}#keys .d{grid-column:3;grid-row:2}
+  #hint{position:absolute;bottom:12px;left:12px;right:12px;font-size:10px;color:var(--ink-dim);text-align:center;pointer-events:none}
+  #gate{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(7,10,7,.92);z-index:10;flex-direction:column;gap:14px;text-align:center;padding:24px}
+  #gate p{max-width:340px;font-size:12px;color:var(--ink)}
+  #gate .big{font-family:var(--display);font-size:20px;color:var(--phos);text-shadow:0 0 14px rgba(93,255,143,.4)}
+  #gate button{background:none;border:1px solid var(--phos);color:var(--phos);font-family:var(--mono);font-size:13px;padding:11px 22px;cursor:pointer;letter-spacing:1px}
+  #gate button:hover{background:var(--phos);color:#000}
+  /* joystick táctil para WASD en móvil */
+  #stick{position:absolute;bottom:54px;left:50%;transform:translateX(-50%);width:104px;height:104px;border:1px solid var(--phos-dim);border-radius:50%;background:rgba(7,10,7,.5);display:none;touch-action:none}
+  #stick .nub{position:absolute;width:40px;height:40px;border-radius:50%;background:var(--phos);left:32px;top:32px;box-shadow:0 0 12px var(--phos);opacity:.8}
+  @media(max-width:780px){#stick{display:block}#hint{bottom:168px}}
+  ::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:var(--phos-dim)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="side">
+    <header>
+      <h1>spatial.audio.3d</h1>
+      <div class="sub">three.js r184 · oyente móvil · nodos fijos <span class="blink">_</span></div>
+    </header>
+
+    <div class="panel">
+      <h2>fuentes locales</h2>
+      <label class="drop" id="drop">
+        <b>+ cargar audio</b>
+        arrastra o pulsa · máx 5 · solo en memoria
+        <input type="file" id="file" accept="audio/*" multiple>
+      </label>
+      <div class="counter"><span>nodos activos</span><span><span class="n" id="cnt">0</span> / 5</span></div>
+      <div class="alert" id="alert"><b>&#9888; límite de concurrencia</b><span id="alertMsg"></span></div>
+      <div class="nodelist" id="nodelist"></div>
+    </div>
+
+    <div class="panel">
+      <h2>sesión</h2>
+      <div class="controls"><button class="btn danger" id="purge">destruir sesión</button></div>
+      <div class="note">
+        <b>privacidad (honesta):</b> los archivos no tocan disco; viven como Blob en RAM via <code>createObjectURL</code>. "Destruir" revoca las URLs, desconecta el grafo y cierra el AudioContext: libera <i>referencias</i>, no es borrado seguro a nivel de bytes (eso depende del GC del navegador).
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>consola</h2>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+
+  <div id="stage">
+    <div id="hud">
+      <div class="row"><span>oyente x/z</span><b id="hPos">0,0</b></div>
+      <div class="row"><span>nodo cercano</span><b id="hNear">-</b></div>
+      <div class="row"><span>distancia</span><b id="hDist">-</b></div>
+    </div>
+    <div id="keys"><div class="k w" id="kw">W</div><div class="k a" id="ka">A</div><div class="k s" id="ks">S</div><div class="k d" id="kd">D</div></div>
+    <div id="hint">WASD / flechas: mueve el oyente . arrastra el vacío: órbita la cámara (solo vista) . rueda: zoom</div>
+    <div id="stick"><div class="nub" id="nub"></div></div>
+    <div id="gate">
+      <div class="big">spatial.audio.3d</div>
+      <p>El audio del navegador necesita un gesto del usuario para arrancar. Pulsa para iniciar el AudioContext y entrar a la escena.</p>
+      <button id="start">&#9654; iniciar contexto de audio</button>
+    </div>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.js" } }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+const MAX = 5;
+const PALETTE = [0x5dff8f,0xffb24d,0x5db8ff,0xff5cd6,0xc0ff5c];
+const $ = id => document.getElementById(id);
+const fileInput=$('file'), drop=$('drop'), cntEl=$('cnt'), alertBox=$('alert'),
+      alertMsg=$('alertMsg'), listEl=$('nodelist'), purgeBtn=$('purge'),
+      logEl=$('log'), gate=$('gate'), startBtn=$('start'),
+      hPos=$('hPos'), hNear=$('hNear'), hDist=$('hDist'), stage=$('stage');
+
+function log(m,c){const d=document.createElement('div');d.className='ln'+(c?' '+c:'');
+  d.textContent='['+new Date().toTimeString().slice(0,8)+'] '+m;logEl.appendChild(d);logEl.scrollTop=logEl.scrollHeight;}
+
+let renderer, scene, camera, listener, listenerObj, audioCtx, timer;
+const nodes=[]; let idSeq=0; let started=false;
+
+// estado de teclas WASD
+const keys={f:false,b:false,l:false,r:false};
+const MOVE_SPEED=4.5; // unidades/seg
+const BOUND=10;
+
+function initScene(){
+  scene=new THREE.Scene();
+  scene.background=new THREE.Color(0x070a07);
+  scene.fog=new THREE.FogExp2(0x070a07,0.04);
+  // Timer reemplaza a Clock (obsoleto desde r183). Ya vive en el core, no es add-on.
+  // connect(document) usa la Page Visibility API: evita saltos de delta al volver de otra pestaña.
+  timer=new THREE.Timer();
+  timer.connect(document);
+
+  camera=new THREE.PerspectiveCamera(55, stage.clientWidth/stage.clientHeight, 0.1, 100);
+
+  renderer=new THREE.WebGLRenderer({antialias:false, powerPreference:'low-power'});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));
+  renderer.setSize(stage.clientWidth, stage.clientHeight);
+  stage.appendChild(renderer.domElement);
+
+  // OYENTE como objeto propio (no la cámara). El AudioListener cuelga de el.
+  listenerObj=new THREE.Group();
+  listener=new THREE.AudioListener();
+  audioCtx=listener.context;   // el contexto existe en cuanto se crea el listener; asignarlo YA evita el undefined
+  listenerObj.add(listener);
+  scene.add(listenerObj);
+
+  // marcador visual del oyente
+  const body=new THREE.Mesh(
+    new THREE.SphereGeometry(0.4,18,14),
+    new THREE.MeshStandardMaterial({color:0x5dff8f,emissive:0x5dff8f,emissiveIntensity:0.5}));
+  listenerObj.add(body);
+  // "nariz" que indica hacia donde mira el oyente (-Z local)
+  const nose=new THREE.Mesh(
+    new THREE.ConeGeometry(0.18,0.5,12),
+    new THREE.MeshBasicMaterial({color:0x5dff8f}));
+  nose.position.set(0,0,-0.6); nose.rotation.x=-Math.PI/2;
+  listenerObj.add(nose);
+  const halo=new THREE.Mesh(new THREE.RingGeometry(0.6,0.72,28),
+    new THREE.MeshBasicMaterial({color:0x5dff8f,side:THREE.DoubleSide,transparent:true,opacity:0.35}));
+  halo.rotation.x=-Math.PI/2; halo.position.y=-0.39; listenerObj.add(halo);
+
+  const grid=new THREE.GridHelper(24,24,0x2a6b42,0x16241a);
+  grid.material.opacity=0.5; grid.material.transparent=true;
+  scene.add(grid);
+
+  scene.add(new THREE.AmbientLight(0xffffff,0.7));
+  scene.add(camera);
+
+  window.addEventListener('resize',onResize);
+  updateCamera();
+  log('escena three.js r'+THREE.REVISION+' lista','ok');
+  log('AudioContext @ '+audioCtx.sampleRate+'Hz','ok');
+  animate();
+}
+
+// audioCtx existe desde que se crea el listener
+function ensureAudioRef(){ if(!audioCtx) audioCtx=listener.context; }
+
+function onResize(){ camera.aspect=stage.clientWidth/stage.clientHeight; camera.updateProjectionMatrix();
+  renderer.setSize(stage.clientWidth,stage.clientHeight); }
+
+// ---- cámara órbita ALREDEDOR del oyente (solo vista, no afecta sonido) ----
+const camOrbit={theta:0.6, phi:1.1, radius:9};
+const camTarget=new THREE.Vector3();
+function updateCamera(){
+  const {theta,phi,radius}=camOrbit;
+  camTarget.copy(listenerObj.position);
+  camera.position.set(
+    camTarget.x + radius*Math.sin(phi)*Math.sin(theta),
+    camTarget.y + radius*Math.cos(phi),
+    camTarget.z + radius*Math.sin(phi)*Math.cos(theta));
+  camera.lookAt(camTarget);
+}
+
+// ---- carga de archivos (nodos FIJOS) ----
+function handleFiles(list){
+  const incoming=Array.from(list).filter(f=>f.type.startsWith('audio/'));
+  if(!incoming.length){showAlert('ningun archivo de audio válido.');return;}
+  const room=MAX-nodes.length;
+  if(room<=0){showAlert('ya hay '+MAX+' nodos. Destruye alguno antes. Limite para proteger RAM de gama baja.');return;}
+  if(incoming.length>room) showAlert('intentaste '+incoming.length+'; caben '+room+' (máx '+MAX+'). Excedente ignorado.');
+  incoming.slice(0,room).forEach(addNode);
+}
+
+function addNode(file){
+  ensureAudioRef();
+  const id=++idSeq;
+  const colorHex=PALETTE[nodes.length%PALETTE.length];
+  const url=URL.createObjectURL(file);
+
+  const el=new Audio(); el.src=url; el.loop=true; el.crossOrigin='anonymous';
+
+  const pAudio=new THREE.PositionalAudio(listener);
+  pAudio.setMediaElementSource(el);          // streaming, sin decodeAudioData
+  pAudio.setRefDistance(1.5);
+  pAudio.setRolloffFactor(1.6);
+  pAudio.setDistanceModel('inverse');
+  pAudio.setMaxDistance(20);
+
+  // nodo FIJO, repartido en circulo; ya no se arrastra
+  const ang=(nodes.length/MAX)*Math.PI*2;
+  const mesh=new THREE.Mesh(
+    new THREE.SphereGeometry(0.5,20,16),
+    new THREE.MeshStandardMaterial({color:colorHex,emissive:colorHex,emissiveIntensity:0.6,roughness:0.4}));
+  mesh.position.set(Math.cos(ang)*5,0,Math.sin(ang)*5);
+  mesh.add(pAudio);
+  scene.add(mesh);
+
+  const ring=new THREE.Mesh(new THREE.RingGeometry(0.7,0.8,24),
+    new THREE.MeshBasicMaterial({color:colorHex,side:THREE.DoubleSide,transparent:true,opacity:0.4}));
+  ring.rotation.x=-Math.PI/2; ring.position.y=-0.49; mesh.add(ring);
+
+  const node={id,name:file.name,url,el,pAudio,mesh,colorHex,playing:false};
+  nodes.push(node);
+  el.play().then(()=>{node.playing=true;renderList();})
+           .catch(()=>{node.playing=false;renderList();log('autoplay bloqueado en "'+file.name+'"','warn');});
+  log('+ nodo #'+id+' "'+file.name+'" ('+(file.size/1048576).toFixed(1)+'MB) en RAM','ok');
+  updateCount(); renderList();
+}
+
+function destroyNode(id,silent){
+  const i=nodes.findIndex(n=>n.id===id); if(i<0)return;
+  const n=nodes[i];
+  try{n.pAudio.disconnect();}catch(e){}
+  try{n.el.pause();n.el.src='';n.el.load();}catch(e){}
+  URL.revokeObjectURL(n.url);
+  scene.remove(n.mesh);
+  n.mesh.geometry.dispose(); n.mesh.material.dispose();
+  n.mesh.children.forEach(c=>{if(c.geometry)c.geometry.dispose();if(c.material)c.material.dispose();});
+  nodes.splice(i,1);
+  if(!silent)log('- nodo #'+id+' destruido . URL revocada . GPU liberada','warn');
+  updateCount(); renderList();
+}
+
+function updateCount(){cntEl.textContent=nodes.length;
+  cntEl.style.color=nodes.length>=MAX?'var(--red)':'var(--amber)';
+  if(nodes.length<MAX)alertBox.classList.remove('show');}
+
+function renderList(){
+  listEl.innerHTML='';
+  nodes.forEach(n=>{
+    const row=document.createElement('div');
+    row.className='nrow'+(n.playing?'':' muted');
+    const hex='#'+n.colorHex.toString(16).padStart(6,'0');
+    row.innerHTML='<span class="dot" style="color:'+hex+'"></span><span class="nm" title="'+n.name+'">'+n.name+'</span>';
+    const bp=document.createElement('button');bp.textContent=n.playing?'pausa':'sonar';
+    bp.onclick=()=>{if(n.playing){n.el.pause();n.playing=false;}else{if(audioCtx.state==='suspended')audioCtx.resume();n.el.play();n.playing=true;}renderList();};
+    const bd=document.createElement('button');bd.textContent='quitar';bd.onclick=()=>destroyNode(n.id);
+    row.appendChild(bp);row.appendChild(bd);listEl.appendChild(row);
+  });
+}
+
+function showAlert(msg){alertMsg.textContent=msg;alertBox.classList.remove('show');void alertBox.offsetWidth;alertBox.classList.add('show');log('RECHAZADO: '+msg,'err');}
+
+// ---- WASD / flechas: mueven al OYENTE en el plano XZ ----
+function keyHandler(down){
+  return e=>{
+    let hit=true;
+    switch(e.code){
+      case 'KeyW': case 'ArrowUp': keys.f=down; $('kw').classList.toggle('on',down); break;
+      case 'KeyS': case 'ArrowDown': keys.b=down; $('ks').classList.toggle('on',down); break;
+      case 'KeyA': case 'ArrowLeft': keys.l=down; $('ka').classList.toggle('on',down); break;
+      case 'KeyD': case 'ArrowRight': keys.r=down; $('kd').classList.toggle('on',down); break;
+      default: hit=false;
+    }
+    if(hit && started){ e.preventDefault(); if(audioCtx.state==='suspended')audioCtx.resume(); }
+  };
+}
+window.addEventListener('keydown',keyHandler(true));
+window.addEventListener('keyup',keyHandler(false));
+
+// joystick táctil -> alimenta el mismo estado de keys
+let stickActive=false;
+const stick=$('stick'), nub=$('nub');
+function stickMove(e){
+  if(!stickActive)return;
+  const r=stick.getBoundingClientRect();
+  const t=e.touches?e.touches[0]:e;
+  let dx=t.clientX-(r.left+r.width/2), dy=t.clientY-(r.top+r.height/2);
+  const mag=Math.hypot(dx,dy), lim=32;
+  if(mag>lim){dx=dx/mag*lim;dy=dy/mag*lim;}
+  nub.style.left=(32+dx)+'px'; nub.style.top=(32+dy)+'px';
+  keys.f=dy<-8; keys.b=dy>8; keys.l=dx<-8; keys.r=dx>8;
+  e.preventDefault();
+}
+function stickEnd(){stickActive=false;nub.style.left='32px';nub.style.top='32px';keys.f=keys.b=keys.l=keys.r=false;}
+stick.addEventListener('touchstart',e=>{stickActive=true;if(started&&audioCtx.state==='suspended')audioCtx.resume();stickMove(e);},{passive:false});
+stick.addEventListener('touchmove',stickMove,{passive:false});
+stick.addEventListener('touchend',stickEnd);
+
+// ---- orbitar cámara: arrastrar el lienzo (solo vista) ----
+let orbiting=false,lastX=0,lastY=0;
+function onDown(e){ if(!started)return; const p=e.touches?e.touches[0]:e; orbiting=true; lastX=p.clientX; lastY=p.clientY; }
+function onMove(e){ if(!orbiting)return; const p=e.touches?e.touches[0]:e;
+  camOrbit.theta-=(p.clientX-lastX)*0.008;
+  camOrbit.phi=Math.max(0.25,Math.min(1.5,camOrbit.phi-(p.clientY-lastY)*0.008));
+  lastX=p.clientX;lastY=p.clientY;updateCamera(); e.preventDefault(); }
+function onUp(){orbiting=false;}
+function onWheel(e){if(!started)return;camOrbit.radius=Math.max(3,Math.min(20,camOrbit.radius+e.deltaY*0.01));updateCamera();e.preventDefault();}
+
+// ---- render loop ----
+const tmp=new THREE.Vector3();
+const fwd=new THREE.Vector3(), rightv=new THREE.Vector3();
+function animate(timestamp){
+  requestAnimationFrame(animate);
+  // Timer exige update() una vez por frame ANTES de getDelta(); si no, el delta queda en cero.
+  timer.update(timestamp);
+  const dt=Math.min(timer.getDelta(),0.05);
+
+  // mover oyente segun WASD, relativo a la direccion de la cámara (proyectada al plano)
+  let mx=0,mz=0;
+  if(keys.f)mz-=1; if(keys.b)mz+=1; if(keys.l)mx-=1; if(keys.r)mx+=1;
+  if(mx||mz){
+    camera.getWorldDirection(fwd); fwd.y=0; fwd.normalize();
+    rightv.crossVectors(fwd,camera.up).normalize();
+    const move=new THREE.Vector3();
+    move.addScaledVector(fwd,-mz).addScaledVector(rightv,mx);
+    if(move.lengthSq()>0){
+      move.normalize().multiplyScalar(MOVE_SPEED*dt);
+      listenerObj.position.x=Math.max(-BOUND,Math.min(BOUND,listenerObj.position.x+move.x));
+      listenerObj.position.z=Math.max(-BOUND,Math.min(BOUND,listenerObj.position.z+move.z));
+      // orientar el oyente hacia donde se desplaza (afecta el paneo)
+      const look=listenerObj.position.clone().add(move);
+      listenerObj.lookAt(look.x,listenerObj.position.y,look.z);
+      updateCamera(); // cámara sigue al oyente
+    }
+  }
+
+  // HUD
+  hPos.textContent=listenerObj.position.x.toFixed(1)+','+listenerObj.position.z.toFixed(1);
+  let near=null,nd=Infinity;
+  nodes.forEach(n=>{
+    n.mesh.getWorldPosition(tmp);
+    const d=tmp.distanceTo(listenerObj.position);
+    if(d<nd){nd=d;near=n;}
+    const s=1+(n.playing?Math.sin(performance.now()*0.004+n.id)*0.04:0);
+    n.mesh.scale.setScalar(s);
+  });
+  if(near){hNear.textContent=near.name.slice(0,12);hDist.textContent=nd.toFixed(1)+'u';}
+  else{hNear.textContent='-';hDist.textContent='-';}
+
+  renderer.render(scene,camera);
+}
+
+// ---- listeners de entrada ----
+fileInput.addEventListener('change',e=>{handleFiles(e.target.files);fileInput.value='';});
+['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.style.borderColor='var(--phos)';}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.style.borderColor='';}));
+drop.addEventListener('drop',e=>{if(e.dataTransfer.files)handleFiles(e.dataTransfer.files);});
+
+purgeBtn.addEventListener('click',()=>{
+  if(!nodes.length){log('nada que destruir','warn');return;}
+  const n=nodes.length;[...nodes].forEach(x=>destroyNode(x.id,true));
+  log('SESION DESTRUIDA . '+n+' nodos . URLs revocadas . meshes liberados','err');
+  log('(la RAM física la recupera el GC a su criterio)','warn');
+  updateCount();renderList();
+});
+window.addEventListener('beforeunload',()=>{[...nodes].forEach(n=>{try{URL.revokeObjectURL(n.url);}catch(e){}});});
+
+startBtn.addEventListener('click',()=>{
+  started=true; gate.style.display='none';
+  if(audioCtx.state==='suspended')audioCtx.resume();
+  log('contexto reanudado por gesto de usuario','ok');
+});
+
+try{
+  initScene();
+  ensureAudioRef();
+  const dom=renderer.domElement;
+  dom.addEventListener('mousedown',onDown); window.addEventListener('mousemove',onMove); window.addEventListener('mouseup',onUp);
+  dom.addEventListener('touchstart',onDown,{passive:false}); dom.addEventListener('touchmove',onMove,{passive:false}); window.addEventListener('touchend',onUp);
+  dom.addEventListener('wheel',onWheel,{passive:false});
+  log('banco de pruebas listo . pulsa iniciar','ok');
+}catch(err){
+  log('ERROR al iniciar three.js: '+err.message,'err');
+  gate.innerHTML='<p style="color:var(--red)">No se pudo cargar Three.js. Hay conexión a internet? La librería se descarga desde CDN (jsdelivr).</p>';
+}
+</script>
+</body>
+</html>
